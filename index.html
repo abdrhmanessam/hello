@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>قصة حب - تفاعلية</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #FF6B8B;
+            --secondary-color: #4A4A4A;
+            --text-color: #333333;
+            --light-text: #777777;
+            --bg-color: #FAFAFA;
+            --card-color: #FFFFFF;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Almarai', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.8;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .story-container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 0;
+            background-color: var(--card-color);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .chapter-header {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        #chapter-image {
+            width: 100%;
+            height: 280px;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+        }
+
+        .chapter-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.7), transparent);
+            padding: 20px;
+            padding-bottom: 40px;
+        }
+
+        #chapter-title {
+            color: white;
+            font-size: 28px;
+            font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 5px;
+        }
+
+        .chapter-progress {
+            height: 4px;
+            background-color: rgba(255,255,255,0.3);
+            border-radius: 2px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: white;
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+
+        .lyrics-scroll-container {
+            height: calc(100vh - 420px);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            scroll-behavior: smooth; /* يخلي التمرير دايمًا سلس */
+            padding: 0 20px;
+            margin-bottom: 80px;
+        }
+
+        .lyrics-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px 0;
+        }
+
+.lyric-line {
+    margin: 25px 0;
+    opacity: 0.3;
+    color: var(--light-text);
+    font-size: 18px;
+    line-height: 1.9;
+    transform: translateY(10px);
+    transition: all 0.6s ease-in-out;
+}
+
+.lyric-line.active {
+    opacity: 1;
+    color: var(--primary-color);
+    font-weight: 800;
+    font-size: 22px;
+    transform: translateY(0) scale(1.05);
+    border-right: 3px solid var(--primary-color);
+    padding-right: 15px;
+}
+
+.lyric-line.passed {
+    opacity: 0.6;
+    color: var(--secondary-color);
+    transform: translateY(-5px);
+}
+
+
+        .player-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: var(--card-color);
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.1);
+            border-top: 1px solid rgba(0,0,0,0.08);
+            gap: 30px;
+        }
+
+        .control-btn {
+            background: none;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--text-color);
+            font-size: 22px;
+        }
+
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+
+        .control-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        #play-audio {
+            width: 60px;
+            height: 60px;
+            background-color: var(--text-color);
+            color: white;
+            font-size: 24px;
+        }
+
+        #play-audio:active {
+            transform: scale(0.95);
+        }
+
+        .chapter-nav {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .chapter-indicator {
+            background-color: rgba(0,0,0,0.6);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+@keyframes smoothFadeIn {
+    from { opacity: 0; transform: translateY(15px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.lyric-line.active {
+    animation: smoothFadeIn 0.7s ease forwards;
+}
+
+
+        .lyric-line {
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        /* التكيف مع الشق في الآيفون */
+        @supports (padding-bottom: env(safe-area-inset-bottom)) {
+            .player-controls {
+                padding-bottom: calc(15px + env(safe-area-inset-bottom));
+            }
+        }
+
+        /* تحسينات للتمرير */
+        .lyrics-scroll-container::-webkit-scrollbar {
+            width: 3px;
+        }
+
+        .lyrics-scroll-container::-webkit-scrollbar-thumb {
+            background-color: rgba(0,0,0,0.2);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="story-container">
+        <div class="chapter-nav">
+            <div class="chapter-indicator">الفصل <span id="chapter-number">1</span> من <span id="total-chapters">3</span></div>
+        </div>
+        
+        <div class="chapter-header">
+            <img id="chapter-image" src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?ixlib=rb-1.2.1&auto=format&fit=crop&w=1000&q=80" alt="صورة الفصل">
+            <div class="chapter-overlay">
+                <h1 id="chapter-title">اللقاء الأول</h1>
+                <div class="chapter-progress">
+                    <div class="progress-bar" id="chapter-progress"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="lyrics-scroll-container" id="lyrics-scroll">
+            <div class="lyrics-container" id="lyrics-container">
+                <!-- سيتم إضافة محتوى الفصل هنا ديناميكيًا -->
+            </div>
+        </div>
+        
+        <div class="player-controls">
+            <button id="prev-chapter" class="control-btn" title="الفصل السابق">
+                <i class="fas fa-step-backward"></i>
+            </button>
+            <button id="play-audio" class="control-btn" title="تشغيل/إيقاف">
+                <i class="fas fa-play" id="play-icon"></i>
+            </button>
+            <button id="next-chapter" class="control-btn" title="الفصل التالي">
+                <i class="fas fa-step-forward"></i>
+            </button>
+            <audio id="story-audio"></audio>
+        </div>
+    </div>
+
+<script>
+  window.addEventListener("DOMContentLoaded", () => {
+    const audio = document.getElementById("story-audio");
+
+    function initPlay() {
+        audio.play().catch(err => {
+            console.log("Autoplay Blocked:", err);
+        });
+        document.removeEventListener("click", initPlay);
+    }
+
+    document.addEventListener("click", initPlay);
+});
+    // بيانات القصة
+    const storyChapters = [
+        {
+            title: " كان يوم حبك اجمل صدفه",
+            image: "images/ch1.jpg",
+            content: [
+                "كان يوم عادي جدا زي اي يوم تاني ",
+                  "كنت نازل اشتغل في مكان",
+                "وبالصدفه صاحبي يجي معايا المكان الي انا رايحه",
+                "وبالصدفه اكتر انك تكوني في شغلك ",
+                "اخلص الي بعمله وننزل علشان نروح بس هو يقرر يقابلها",
+                "ودي اكتر جميله عملها معايا لانه بسبب الموقف ده اتقابلنا ",
+                "وكانت احلي صدفه واجمل صدفه ",
+                "كنتي لسه مخلصه شغلك وكنتي مفرهده ",
+                "يومها قعدنا نضحك ونهزر واحنا في الموقف ومامشيتوش علطول ",
+                "كنت حاسس بحاجه ناحيتك هي حلوه بس حلوه عادي",
+                "كانت احلي صدفه جمعتني بيكي وكنا بنخطط نسافر من اول مره ",
+                "المهم ان وانتي ماشيه بقا كنتي علي بالي بس برضو مش اوي ",
+                "ويومها إتسألتي ايه رأيك في عبدالرحمن قولتي ايه ها؟",
+            ]
+        },
+        {
+            title: "عبدالرحمن الحقني ",
+            image: "images/ch2.jpg",
+
+            content: [
+                "في اليوم ده كلمتيني قبل شغلك وقولتيلي الحقني ",
+                "كانت اول مره تلجأيلي فيها من يوم ما عرفتك",
+                "كان يوم عيدميلادي وكنت رايح القاهره ومن وقتها ",
+                "بدأنا نمر بحاجات سوا ، ، يعني مثلا ",
+                "يومها انا فعلا كنت خايف وقلقان عليكي ",
+                "من بعدها بدأ يكون في استعباط واستسلطاف كده ، غيره من تحت لتحت",
+                "مكالمات كتير بليل ، ، معاكسات من تحت لتحت برضو زي ان شكلك حلو",
+                "او ان الصوره دي احلي ولا الصوره دي شيلي ايه وحطي ايه",
+                "مكنش لسه في بينا حاجه وقتها بس كنتي بتتدايقي لو روحت العب كوره بليل ",
+                "كنت بخاف تزعلي اني رايح العب بادل والله م اعرف ليه ",
+                "كنتي مقفوشه اوي وانتي بتتدايقي لما تلاقيني نازل مع بنات",
+                "ودخلنا في شابتر جديد ..",
+            ]
+        },
+        {
+            title: "بنتي وصاحبتي وحبيبتي  ",
+            image: "images/5.jpg",
+
+            content: [
+                "من ساعتها وانتي حياتي كلها ",
+                "روح قلبي ونور عيني والبسكوتايه بتاعتي ",
+                "بخاف علي زعلك والله انا مش عصبي معاكي بجد",
+                "انا اسوأ من كده مع الي برا لكن معاكي انتي بخاف عليكي ",
+                "ياما اتخانقنا وياما زقعنا وزعلنا من بعض ",
+                "بس انا مش عايز كل ده يحصل تاني ابداً ابداً انا عايزك بنتي علطول ",
+                "انا علطول هفضل معاكي وهفضل جمبك وهفضل سندك ",
+               "انا بحبك اوي اوي , في كلام كتير اوي جوايا بس مش لاحق اكتبه",
+                "علشان نازل اقابلك دلوقتي وقاعد جمبك كمان دلوقتي ",
+                "بصيلي يلا هقولك حاجه ",
+                "انا بحبك .. أوي"
+            ]
+        }
+    ];
+
+    let currentChapter = 0;
+    let currentLine = 0;
+    let isPlaying = false;
+    let chapterInterval;
+    let isUserScrolling = false;
+    let scrollTimeout;
+
+    const lyricsScroll = document.getElementById('lyrics-scroll');
+    const audio = document.getElementById('story-audio');
+
+    // تحميل الفصل
+    function loadChapter(chapterIndex) {
+        clearAllTimers();
+
+        const chapter = storyChapters[chapterIndex];
+        document.getElementById('chapter-title').textContent = chapter.title;
+        document.getElementById('chapter-image').src = chapter.image;
+        document.getElementById('chapter-number').textContent = chapterIndex + 1;
+        document.getElementById('total-chapters').textContent = storyChapters.length;
+        audio.src = chapter.audio;
+
+        const lyricsContainer = document.getElementById('lyrics-container');
+        lyricsContainer.innerHTML = '';
+
+        chapter.content.forEach((line, index) => {
+            const lineElement = document.createElement('div');
+            lineElement.classList.add('lyric-line');
+            if (index === 0) lineElement.classList.add('active');
+            lineElement.textContent = line;
+            lyricsContainer.appendChild(lineElement);
+        });
+
+        currentLine = 0;
+        updateProgressBar();
+        updateButtons();
+
+        lyricsScroll.scrollTo({ top: 0, behavior: 'smooth' });
+
+        // تشغيل تلقائي أول ما يفتح الشابتر
+        isPlaying = true;
+        document.getElementById('play-icon').className = 'fas fa-pause';
+        startAutoPlay();
+    }
+
+    // بدء التشغيل التلقائي
+    function startAutoPlay() {
+        clearAllTimers();
+        playCurrentChapter();
+    }
+
+    // تشغيل الفصل الحالي مع تغيير الأسطر كل 3 ثواني
+    function playCurrentChapter() {
+        const lines = document.querySelectorAll('.lyric-line');
+        if (lines.length === 0) return;
+
+        updateCurrentLine();
+
+        chapterInterval = setInterval(() => {
+            if (!isUserScrolling) {
+                if (currentLine < lines.length - 1) {
+                    currentLine++;
+                    updateCurrentLine();
+                } else if (currentChapter < storyChapters.length - 1) {
+                    currentChapter++;
+                    loadChapter(currentChapter);
+                } else {
+                    isPlaying = false;
+                    document.getElementById('play-icon').className = 'fas fa-play';
+                    clearInterval(chapterInterval);
+                }
+            }
+        }, 3000); // 3 ثواني ثابتة
+    }
+
+    // تحديث السطر الحالي
+    function updateCurrentLine() {
+        const lines = document.querySelectorAll('.lyric-line');
+        lines.forEach(line => {
+            line.classList.remove('active');
+            line.classList.remove('passed');
+        });
+
+        if (currentLine < lines.length) {
+            lines[currentLine].classList.add('active');
+            for (let i = 0; i < currentLine; i++) {
+                lines[i].classList.add('passed');
+            }
+
+            if (!isUserScrolling) {
+                const linePosition = lines[currentLine].offsetTop - lyricsScroll.offsetTop;
+                lyricsScroll.scrollTo({
+                    top: linePosition - (lyricsScroll.clientHeight / 3),
+                    behavior: 'smooth'
+                });
+            }
+
+            updateProgressBar();
+        }
+    }
+
+    function clearAllTimers() {
+        clearInterval(chapterInterval);
+    }
+
+    function updateButtons() {
+        document.getElementById('prev-chapter').disabled = currentChapter === 0;
+        document.getElementById('next-chapter').disabled = currentChapter === storyChapters.length - 1;
+    }
+
+    function updateProgressBar() {
+        const progress = (currentLine / storyChapters[currentChapter].content.length) * 100;
+        document.getElementById('chapter-progress').style.width = `${progress}%`;
+    }
+
+    document.getElementById('next-chapter').addEventListener('click', () => {
+        if (currentChapter < storyChapters.length - 1) {
+            currentChapter++;
+            currentLine = 0;
+            loadChapter(currentChapter);
+        }
+    });
+
+    document.getElementById('prev-chapter').addEventListener('click', () => {
+        if (currentChapter > 0) {
+            currentChapter--;
+            currentLine = 0;
+            loadChapter(currentChapter);
+        }
+    });
+
+    document.getElementById('play-audio').addEventListener('click', toggleAudio);
+
+    function toggleAudio() {
+        if (isPlaying) {
+            clearAllTimers();
+            document.getElementById('play-icon').className = 'fas fa-play';
+        } else {
+            document.getElementById('play-icon').className = 'fas fa-pause';
+            startAutoPlay();
+        }
+        isPlaying = !isPlaying;
+    }
+
+    lyricsScroll.addEventListener('scroll', () => {
+        isUserScrolling = true;
+        clearTimeout(scrollTimeout);
+
+        scrollTimeout = setTimeout(() => {
+            isUserScrolling = false;
+        }, 300);
+    });
+
+    // أول تحميل
+    loadChapter(0);
+</script>
+
+</body>
+</html>
